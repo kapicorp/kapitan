@@ -7,9 +7,9 @@
 
 "initialiser module"
 
-import glob
 import logging
 import os
+from pathlib import Path
 
 from copier import run_copy
 
@@ -32,7 +32,7 @@ def initialise_skeleton(args):
     checkout_ref = args.checkout_ref
     directory = os.path.abspath(args.directory)
 
-    if set(glob.iglob(os.path.join(directory, "./*"))):
+    if next(Path(directory).glob("*"), None) is not None:
         raise KapitanError(
             f"Directory {directory} is not empty. Please initialise in an empty directory."
         )

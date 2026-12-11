@@ -52,6 +52,21 @@ class TestInitialiser:
 
         mocked_run_copy.assert_not_called()
 
+    def test_initialise_skeleton_rejects_dotfile_only_directory(self, temp_dir):
+        target_dir = Path(temp_dir)
+        dotfile = target_dir / ".gitignore"
+        dotfile.write_text("local.yml\n", encoding="utf-8")
+
+        with pytest.raises(KapitanError, match="is not empty"):
+            initialise_skeleton(
+                self._create_args(
+                    str(target_dir), template_git_url=str(self.seeded_git_repo)
+                )
+            )
+
+        assert list(target_dir.iterdir()) == [dotfile]
+        assert dotfile.read_text(encoding="utf-8") == "local.yml\n"
+
     def _create_args(self, target_dir, template_git_url):
         """Helper function to create Namespace object for testing"""
         return type(
