@@ -8,6 +8,8 @@ description: "Run the kapitan init command to scaffold a new Kapitan project ske
 ## `kapitan init`
 
 Scaffolds a new **Kapitan** project skeleton in the target directory from a Cruft/Copier template (the kapicorp reference repo by default).
+Use an empty target directory or one that contains only `.git` metadata.
+Other hidden entries, such as `.gitignore`, also count as existing content.
 
 ## Flags
 

@@ -11,6 +11,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
+from git import Repo
 
 from kapitan.errors import KapitanError
 from kapitan.initialiser import initialise_skeleton
@@ -51,6 +52,55 @@ class TestInitialiser:
             )
 
         mocked_run_copy.assert_not_called()
+
+    def test_initialise_skeleton_rejects_dotfile_only_directory(self, temp_dir):
+        target_dir = Path(temp_dir)
+        dotfile = target_dir / ".gitignore"
+        dotfile.write_text("local.yml\n", encoding="utf-8")
+
+        with pytest.raises(KapitanError, match="is not empty"):
+            initialise_skeleton(
+                self._create_args(
+                    str(target_dir), template_git_url=str(self.seeded_git_repo)
+                )
+            )
+
+        assert list(target_dir.iterdir()) == [dotfile]
+        assert dotfile.read_text(encoding="utf-8") == "local.yml\n"
+
+    def test_initialise_skeleton_preserves_existing_copier_answers(self, tmp_path):
+        template = tmp_path / "template"
+        template.mkdir()
+        (template / "copier.yml").write_text("{}\n", encoding="utf-8")
+        (template / "{{_copier_conf.answers_file}}.jinja").write_text(
+            "owner: new-template\n", encoding="utf-8"
+        )
+        target_dir = tmp_path / "target"
+        target_dir.mkdir()
+        answers = target_dir / ".copier-answers.yml"
+        answers.write_text("owner: keep-existing\n", encoding="utf-8")
+
+        with pytest.raises(KapitanError, match="is not empty"):
+            initialise_skeleton(
+                self._create_args(str(target_dir), template_git_url=str(template))
+            )
+
+        assert answers.read_text(encoding="utf-8") == "owner: keep-existing\n"
+
+    def test_initialise_skeleton_allows_git_only_directory(self, temp_dir):
+        target_dir = Path(temp_dir)
+        with Repo.init(target_dir) as repo:
+            original_head = repo.head.ref.path
+
+        initialise_skeleton(
+            self._create_args(
+                str(target_dir), template_git_url=str(self.seeded_git_repo)
+            )
+        )
+
+        assert (target_dir / "README.md").is_file()
+        with Repo(target_dir) as repo:
+            assert repo.head.ref.path == original_head
 
     def _create_args(self, target_dir, template_git_url):
         """Helper function to create Namespace object for testing"""
