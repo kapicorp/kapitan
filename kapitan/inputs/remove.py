@@ -38,4 +38,6 @@ class Remove(InputType):
             else:
                 shutil.rmtree(input_path)
         except OSError as e:
+            # Log exception and re-raise
             logger.exception("Input dir not removed. Error: %s", e)
+            raise
