@@ -13,9 +13,11 @@ import string
 import subprocess
 import tempfile
 import unittest
+from unittest import mock
 
 from kapitan.cached import reset_cache
 from kapitan.cli import main as kapitan
+from kapitan.errors import ExternalInputError
 from kapitan.inputs.external import External
 from kapitan.inventory.model.input_types import KapitanInputTypeExternalConfig
 
@@ -70,7 +72,7 @@ class ExternalInputTest(unittest.TestCase):
             args=[name, r"\${compiled_target_dir}"],
         )
 
-        with self.assertRaises(ValueError) as e:
+        with self.assertRaises(ExternalInputError) as e:
             external_compiler.compile_file(
                 config, external_script_file_path, compile_path
             )
@@ -95,6 +97,25 @@ class ExternalInputTest(unittest.TestCase):
             f"test-{name}\n",
             msg="Correct content should be written to file",
         )
+
+    def test_os_error_is_raised(self):
+        """A command which cannot be started must not look like a success."""
+        compile_path = "compiled"
+        external_compiler = External(compile_path, [], None, "test", None)
+        config = KapitanInputTypeExternalConfig(
+            input_paths=["script.sh"], output_path=compile_path
+        )
+
+        with (
+            mock.patch(
+                "kapitan.inputs.external.subprocess.run",
+                side_effect=OSError("Argument list too long"),
+            ),
+            self.assertRaises(ExternalInputError) as e,
+        ):
+            external_compiler.compile_file(config, "script.sh", compile_path)
+
+        self.assertIn("Argument list too long", str(e.exception))
 
     def test_mutable_defaults_are_isolated(self):
         """Two External instances must not share env_vars or command_args."""
