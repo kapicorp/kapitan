@@ -46,7 +46,7 @@ uv run pytest tests/ --no-cov
 
 ## Code style
 
-We use **Ruff** for linting and formatting. Target Python version is 3.10. Line length is 88.
+We use **Ruff** for linting and formatting. Target Python version is 3.11. Line length is 88.
 
 ```shell
 # Check and auto-fix

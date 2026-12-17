@@ -88,7 +88,7 @@ kapitan compile -h
 pip3 install --user --upgrade kapitan
 ```
 
-Kapitan requires Python 3.11 or newer.
+Kapitan supports Python 3.11 through 3.14.
 
 [:octicons-arrow-right-24: Full installation guide](getting_started.md)
 

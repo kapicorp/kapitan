@@ -96,7 +96,7 @@ class Jinja2FiltersTest(unittest.TestCase):
         with tempfile.NamedTemporaryFile() as f:
             f.write(b"{{ text|to_datetime(tz=utc) }}")
             f.seek(0)
-            context = {"text": "2019-03-07 13:37:00", "utc": datetime.timezone.utc}
+            context = {"text": "2019-03-07 13:37:00", "utc": datetime.UTC}
             output = "2019-03-07 13:37:00+00:00"
             self.assertEqual(render_jinja2_file(f.name, context), output)
 

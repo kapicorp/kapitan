@@ -18,6 +18,7 @@ import sys
 import tarfile
 import traceback
 from collections import Counter, defaultdict
+from enum import StrEnum  # noqa: F401 (re-exported for callers)
 from functools import lru_cache
 from hashlib import sha256
 from zipfile import ZipFile
@@ -43,11 +44,6 @@ _CGROUP_V2_CPU_MAX = "/sys/fs/cgroup/cpu.max"
 _CGROUP_V1_CPU_QUOTA = "/sys/fs/cgroup/cpu/cpu.cfs_quota_us"
 _CGROUP_V1_CPU_PERIOD = "/sys/fs/cgroup/cpu/cpu.cfs_period_us"
 
-
-try:
-    from enum import StrEnum
-except ImportError:
-    from strenum import StrEnum  # noqa: F401
 
 try:
     from yaml import CSafeLoader as YamlLoader

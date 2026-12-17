@@ -20,7 +20,7 @@ import logging
 import os
 import sys
 import tracemalloc
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Iterator
 
@@ -38,7 +38,7 @@ _VALID_FORMATS = ("html", "text", "json", "speedscope")
 
 
 def _timestamp() -> str:
-    return datetime.now(tz=timezone.utc).strftime("%Y%m%d-%H%M%S")
+    return datetime.now(tz=UTC).strftime("%Y%m%d-%H%M%S")
 
 
 def _ensure_dir(path: str | os.PathLike) -> Path:
