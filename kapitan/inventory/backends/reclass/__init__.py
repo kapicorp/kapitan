@@ -1,6 +1,6 @@
 import logging
 import os
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import yaml
 
@@ -46,9 +46,9 @@ class ReclassInventory(Inventory):
             _reclass = reclass.core.Core(
                 storage, class_mappings, reclass.settings.Settings(reclass_config)
             )
-            start = datetime.now(timezone.utc)
+            start = datetime.now(UTC)
             rendered_inventory = _reclass.inventory()
-            elapsed = datetime.now(timezone.utc) - start
+            elapsed = datetime.now(UTC) - start
             logger.debug(f"Inventory rendering with reclass took {elapsed}")
 
             # store parameters and classes
