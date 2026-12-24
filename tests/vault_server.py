@@ -7,7 +7,7 @@
 
 import logging
 import os
-from time import sleep
+from time import monotonic, sleep
 
 import hvac
 from hvac.exceptions import InvalidRequest
@@ -61,8 +61,11 @@ class VaultServer:
         self.secret_id = None
         self.token = None
 
-        # If VAULT_ADDR is already set (e.g. CI service container), use it.
-        existing_addr = os.environ.get("VAULT_ADDR")
+        # Use an existing test vault only when it is named for the tests
+        # (e.g. the CI service container). VAULT_ADDR is the setting of the
+        # normal vault client, and this helper writes policies and users to
+        # whatever it points at with the dev root token, so it is not read here.
+        existing_addr = os.environ.get("KAPITAN_TEST_VAULT_ADDR")
         if existing_addr:
             self.vault_url = existing_addr
             self.parameters["addr"] = self.vault_url
@@ -71,8 +74,8 @@ class VaultServer:
         else:
             if docker is None:
                 raise VaultServerError(
-                    "Docker Python package is not installed. "
-                    "Install it or set VAULT_ADDR to connect to an existing vault server."
+                    "Docker Python package is not installed. Install it or set "
+                    "KAPITAN_TEST_VAULT_ADDR to connect to an existing test vault server."
                 )
             self.docker_client = docker.from_env()
             self.vault_container = self.setup_container()
@@ -118,9 +121,15 @@ class VaultServer:
         logger.info(f"Vault container is up and running on url {self.vault_url}")
         return vault_container
 
-    def setup_vault(self):
+    def setup_vault(self, timeout=120):
         vault_status = {}
+        deadline = monotonic() + timeout
         while not vault_status.get("initialized", False):
+            if monotonic() > deadline:
+                raise VaultServerError(
+                    f"Vault server at {self.vault_url} was not initialised "
+                    f"within {timeout} seconds"
+                )
             sleep(2)
             try:
                 vault_client = hvac.Client(url=self.vault_url)
