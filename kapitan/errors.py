@@ -78,6 +78,10 @@ class KustomizeTemplateError(KapitanError):
     """Raised when kustomize template fails."""
 
 
+class ExternalInputError(KapitanError):
+    """Raised when an external input command fails or cannot be run."""
+
+
 class CuelangTemplateError(KapitanError):
     """Raised when cuelang template fails."""
 
