@@ -1096,7 +1096,7 @@ requires-dist = [
     { name = "cachetools", specifier = ">=7.0.1,<8.0.0" },
     { name = "certifi" },
     { name = "copier", specifier = ">=9.3.1,<10" },
-    { name = "cryptography", specifier = ">=3.4.7,<51.0.0" },
+    { name = "cryptography", specifier = ">=3.4.7,<52.0.0" },
     { name = "filetype", specifier = ">=1.2.0,<2" },
     { name = "gitdb", specifier = ">=4.0.10,<5" },
     { name = "gitpython", specifier = ">=3.1.30,<4" },
