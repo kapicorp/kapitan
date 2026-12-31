@@ -10,6 +10,7 @@ import os
 import re
 import subprocess
 
+from kapitan.errors import ExternalInputError
 from kapitan.inputs.base import InputType
 from kapitan.inventory.model.input_types import KapitanInputTypeExternalConfig
 
@@ -101,9 +102,12 @@ class External(InputType):
 
             logger.debug("External stdout: %s.", external_result.stdout)
             if external_result.returncode != 0:
-                raise ValueError(
+                raise ExternalInputError(
                     f"Executing external input with command '{args}' and env vars '{env_vars}' failed: {external_result.stderr}"
                 )
 
         except OSError as e:
             logger.exception("External failed to run. Error: %s", e)
+            raise ExternalInputError(
+                f"External input '{input_path}' failed to run: {e}"
+            ) from e
