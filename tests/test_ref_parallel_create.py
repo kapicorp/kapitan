@@ -16,9 +16,14 @@ class ParallelRefCreationTest(unittest.TestCase):
                 barrier = threading.Barrier(8)
 
                 def compile_shared(_, target_dir=refs_dir, sync_barrier=barrier):
-                    rc = RefController(target_dir)
+                    class SynchronizedRefController(RefController):
+                        def _eval_func_str(self, ctx, func_str):
+                            result = super()._eval_func_str(ctx, func_str)
+                            sync_barrier.wait(timeout=10)
+                            return result
+
+                    rc = SynchronizedRefController(target_dir)
                     rev = Revealer(rc)
-                    sync_barrier.wait()
                     return rev.compile_raw("?{base64:shared/password||random:str}")
 
                 with ThreadPoolExecutor(max_workers=8) as pool:
