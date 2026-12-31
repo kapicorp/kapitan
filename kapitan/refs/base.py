@@ -13,6 +13,7 @@ import logging
 import os
 import re
 import sys
+import tempfile
 from contextlib import contextmanager
 from functools import lru_cache
 
@@ -184,13 +185,37 @@ class PlainRefBackend:
 
         raise KeyError(ref_path)
 
-    def __setitem__(self, ref_path, ref_obj):
+    def _write_ref(self, ref_path, ref_obj, *, exclusive=False):
         assert isinstance(ref_obj, self.ref_type)
         full_ref_path = os.path.join(self.path, ref_path)
-        os.makedirs(os.path.dirname(full_ref_path), exist_ok=True)
+        parent_dir = os.path.dirname(full_ref_path)
+        os.makedirs(parent_dir, exist_ok=True)
 
-        with open(full_ref_path, "w") as fp:
-            yaml.safe_dump(ref_obj.dump(), stream=fp, default_flow_style=False)
+        fd, tmp_path = tempfile.mkstemp(prefix=".tmp-", dir=parent_dir)
+        try:
+            with os.fdopen(fd, "w") as fp:
+                yaml.safe_dump(ref_obj.dump(), stream=fp, default_flow_style=False)
+            if exclusive:
+                try:
+                    os.link(tmp_path, full_ref_path)
+                except FileExistsError:
+                    return False
+                return True
+            os.replace(tmp_path, full_ref_path)
+            tmp_path = None
+            return True
+        finally:
+            if tmp_path is not None:
+                try:
+                    os.unlink(tmp_path)
+                except FileNotFoundError:
+                    pass
+
+    def __setitem__(self, ref_path, ref_obj):
+        self._write_ref(ref_path, ref_obj, exclusive=False)
+
+    def set_if_absent(self, ref_path, ref_obj):
+        return self._write_ref(ref_path, ref_obj, exclusive=True)
 
     def __contains__(self, ref_path):
         try:
@@ -390,8 +415,9 @@ class Revealer:
                 return ref.compile()
             # if refs needs to be created from func:
             except RefFromFuncError:
-                # create ref from func with kwargs RefParams
-                self.ref_controller[tag] = RefParams(**kwargs)
+                # create ref from func with kwargs RefParams without
+                # overwriting one created concurrently by another worker
+                self.ref_controller.set_if_absent(tag, RefParams(**kwargs))
                 ref = self.ref_controller[tag]
                 return ref.compile()
             # if refs don't exist:
@@ -776,7 +802,7 @@ class RefController:
             return ref
         return None
 
-    def _set_to_token(self, token, ref_obj):
+    def _set_to_token(self, token, ref_obj, *, exclusive=False):
         attrs = token.split(":")
 
         # 2: default ref tag
@@ -786,7 +812,10 @@ class RefController:
             path = attrs[1]
             backend = self._get_backend(type_name)
             assert isinstance(ref_obj, backend.ref_type)
-            backend[path] = ref_obj
+            if exclusive and hasattr(backend, "set_if_absent"):
+                backend.set_if_absent(path, ref_obj)
+            else:
+                backend[path] = ref_obj
         else:
             raise RefError(f"{token}: is not a valid token")
 
@@ -849,13 +878,13 @@ class RefController:
 
         raise KeyError(f"{tag}: ref not found")
 
-    def __setitem__(self, key, value):
+    def _set_item(self, key, value, *, exclusive=False):
         # ?{ref:my/secret/token} or ?{ref:my/secret/token|func:param1:param2}
         _tag, token, func_str = self.tag_params(key)
 
         with self.detailedException(key):
             if func_str is None and isinstance(value, self.token_type(token)):
-                return self._set_to_token(token, value)
+                return self._set_to_token(token, value, exclusive=exclusive)
             # if function is set, ensure value is RefParams instance
             if func_str is not None and isinstance(value, RefParams):
                 # run _eval_func_str, create ref_obj and run _set_to_token()
@@ -878,7 +907,13 @@ class RefController:
                 else:
                     ref_obj = ref_type.from_params(ctx.data, value)
 
-                return self._set_to_token(token, ref_obj)
+                return self._set_to_token(token, ref_obj, exclusive=exclusive)
+
+    def __setitem__(self, key, value):
+        return self._set_item(key, value, exclusive=False)
+
+    def set_if_absent(self, key, value):
+        return self._set_item(key, value, exclusive=True)
 
 
 class FunctionContext:
