@@ -142,7 +142,7 @@ cache-keys = [
 ]
 
 [tool.hatch.build.targets.wheel]
-include = ["kapitan"]
+packages = ["kapitan"]
 
 [tool.hatch.version]
 source = "uv-dynamic-versioning"
