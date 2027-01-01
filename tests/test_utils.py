@@ -218,6 +218,23 @@ class DeepGetTest(unittest.TestCase):
         data = {"my_key": "value"}
         self.assertEqual(deep_get(data, ["*key"]), "value")
 
+    def test_deep_get_globbing_matches_the_whole_key(self):
+        data = {"development_naming": 1, "naming_scheme": 2, "my_naming": 3}
+        self.assertEqual(deep_get(data, ["naming*"]), 2)
+        self.assertEqual(deep_get(data, ["*naming"]), 1)
+        self.assertEqual(deep_get(data, ["my*ing"]), 3)
+        self.assertEqual(deep_get(data, ["*NAMING_*"]), 2)
+        self.assertIsNone(deep_get(data, ["scheme*"]))
+
+    def test_deep_get_globbing_tries_every_matching_key(self):
+        data = {"components": {"vault": {"port": 1}, "nginx": {"image": "nginx:1"}}}
+        self.assertEqual(deep_get(data, ["components", "*", "image"]), "nginx:1")
+
+    def test_deep_get_globbing_with_keys_that_are_not_strings(self):
+        data = {80: "http", "https": 443}
+        self.assertEqual(deep_get(data, ["http*"]), 443)
+        self.assertEqual(deep_get(data, ["8*"]), "http")
+
     def test_deep_get_search_all_branches(self):
         data = {"x": {"target": "from_x"}, "y": {"target": "from_y"}}
         result = deep_get(data, ["target"])
