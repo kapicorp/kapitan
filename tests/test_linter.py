@@ -126,6 +126,25 @@ class LintOrphanSecretsTest(unittest.TestCase):
             result = lint_orphan_secrets(compiled_dir, refs_dir)
             self.assertEqual(result, 0)
 
+    def test_binary_compiled_files(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            compiled_dir = os.path.join(tmp, "compiled")
+            refs_dir = os.path.join(tmp, "refs")
+            os.makedirs(compiled_dir)
+            os.makedirs(refs_dir)
+
+            for name in ("used", "orphan"):
+                with open(os.path.join(refs_dir, name), "w") as f:
+                    f.write("type: gpg\n")
+
+            with open(os.path.join(compiled_dir, "chart.tgz"), "wb") as f:
+                f.write(b"\x1f\x8b\x08\x00\xff\xfe")
+
+            with open(os.path.join(compiled_dir, "output.yml"), "w") as f:
+                f.write("value: ?{gpg:used}\n")
+
+            self.assertEqual(lint_orphan_secrets(compiled_dir, refs_dir), 1)
+
     def test_finds_orphan_secrets(self):
         with tempfile.TemporaryDirectory() as tmp:
             compiled_dir = os.path.join(tmp, "compiled")
