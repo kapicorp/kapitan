@@ -278,7 +278,8 @@ def deep_get(dictionary, keys, previousKey=None):
     if len(keys) > 0:
         value = dictionary.get(keys[0], None) if isinstance(dictionary, dict) else None
 
-        if value:
+        # At the last key, values such as False, 0 and "" are also found
+        if value or (len(keys) == 1 and value is not None):
             # If we are at the last key and we have a value, we are done
             if len(keys) == 1:
                 return value
