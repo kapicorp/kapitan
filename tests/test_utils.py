@@ -223,6 +223,13 @@ class DeepGetTest(unittest.TestCase):
         result = deep_get(data, ["target"])
         self.assertIn(result, ["from_x", "from_y"])
 
+    def test_deep_get_returns_falsy_values(self):
+        for value in (False, 0, "", [], {}):
+            with self.subTest(value=value):
+                data = {"app": {"replicas": value, "canary": {"replicas": 3}}}
+                self.assertEqual(deep_get(data, ["replicas"]), value)
+                self.assertEqual(deep_get(data, ["app", "replicas"]), value)
+
     def test_deep_get_non_dict_value_stops_recursion(self):
         data = {"a": {"b": "not_a_dict"}}
         self.assertIsNone(deep_get(data, ["a", "b", "c"]))
