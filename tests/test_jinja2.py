@@ -157,6 +157,15 @@ class Jinja2FiltersTest(unittest.TestCase):
             context = {"text": array}
             self.assertNotEqual(render_jinja2_file(f.name, context), array)
 
+    def test_shuffle_with_seed(self):
+        for seed in (0, 1, "kapitan"):
+            with self.subTest(seed=seed), tempfile.NamedTemporaryFile() as f:
+                f.write(b"{{ text|shuffle(seed) }}")
+                f.seek(0)
+                context = {"text": list(range(100)), "seed": seed}
+                output = render_jinja2_file(f.name, context)
+                self.assertEqual(render_jinja2_file(f.name, context), output)
+
     def test_reveal_maybe_b64encode_tag(self):
         """
         creates ?{base64:some_value} and runs reveal_maybe|b64encode jinja2 filters
