@@ -99,6 +99,15 @@ class RemoveTest(unittest.TestCase):
         remove_compiler.compile_file(remove_config, compile_path, compile_path)
         self.assertFalse(os.path.exists(compile_path))
 
+    def test_remove_failure_is_raised(self):
+        compile_path = os.path.join(os.getcwd(), "compiled")
+        missing_path = os.path.join(compile_path, "does_not_exist")
+        remove_compiler = Remove(compile_path, search_path, ref_controller, None, None)
+        remove_config = KapitanInputTypeRemoveConfig(input_paths=[missing_path])
+
+        with self.assertRaises(FileNotFoundError):
+            remove_compiler.compile_file(remove_config, missing_path, compile_path)
+
 
 @pytest.mark.usefixtures("isolated_kubernetes_inventory")
 class CompileRemoveTest(unittest.TestCase):
