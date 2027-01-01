@@ -6,6 +6,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 import collections
+import fnmatch
 import glob
 import json
 import logging
@@ -292,17 +293,20 @@ def deep_get(dictionary, keys, previousKey=None):
         if isinstance(dictionary, dict):
             # If we find nothing, check for globbing, loop and match with dict keys
             if "*" in keys[0]:
-                key_lower = keys[0].replace("*", "").lower()
+                pattern = keys[0].lower()
                 for dict_key in dictionary:
-                    if key_lower in dict_key.lower():
+                    if fnmatch.fnmatchcase(str(dict_key).lower(), pattern):
                         # If we're at the last key in the chain, return matched value
                         if len(keys) == 1:
                             return dictionary[dict_key]
 
-                        # If we have more variables in the chain, continue recursion
-                        return deep_get(
+                        # If we have more variables in the chain, continue recursion.
+                        # Another key can match too, if this one doesn't have the rest
+                        item = deep_get(
                             dictionary[dict_key], keys[1:], previousKey=keys[0]
                         )
+                        if item is not None:
+                            return item
 
             if not previousKey:
                 # No previous keys in chain and no globbing, move down the dictionary and recurse
