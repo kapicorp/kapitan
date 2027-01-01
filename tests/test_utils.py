@@ -562,6 +562,23 @@ class UnpackDownloadedFileSafetyTest(unittest.TestCase):
             os.path.lexists(os.path.join(self.output_path, "link")),
         )
 
+    def test_targz_without_extension_is_extracted(self):
+        archive = self._make_tar("safe.txt", mode="w:gz", name="main")
+        self.assertTrue(
+            unpack_downloaded_file(archive, self.output_path, "application/x-gzip")
+        )
+        with open(os.path.join(self.output_path, "safe.txt")) as fp:
+            self.assertEqual(fp.read(), "owned")
+
+    def test_file_without_extension_that_is_not_an_archive_is_ignored(self):
+        path = os.path.join(self.temp_dir, "main")
+        with open(path, "wb") as fp:
+            fp.write(b"not an archive")
+        self.assertFalse(
+            unpack_downloaded_file(path, self.output_path, "application/octet-stream")
+        )
+        self.assertEqual(os.listdir(self.output_path), [])
+
     def test_tar_with_safe_members_is_extracted(self):
         archive = self._make_tar("nested/safe.txt")
         self.assertTrue(

@@ -609,12 +609,13 @@ def unpack_downloaded_file(file_path, output_path, content_type):
         "application/x-compressed",
         "application/x-compressed-tar",
     ]:
-        if re.search(r"(\.tar\.gz|\.tgz)$", file_path):
+        # the name of a download doesn't always tell, such as .../tar.gz/refs/tags/v1
+        if re.search(r"(\.tar\.gz|\.tgz)$", file_path) or tarfile.is_tarfile(file_path):
             with tarfile.open(file_path) as tar:
                 safe_tar_extractall(tar, output_path)
             is_unpacked = True
         else:
-            extension = re.findall(r"\..*$", file_path)[0]
+            extension = os.path.splitext(file_path)[1]
             logger.debug("File extension %s not supported", extension)
             is_unpacked = False
     else:
