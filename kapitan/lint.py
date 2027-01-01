@@ -117,10 +117,11 @@ def lint_orphan_secrets(compiled_path, secrets_path):
 
     for path in list_all_paths(compiled_path):
         if os.path.isfile(path):
-            with open(path) as compiled_file:
+            # compiled output can also hold binary files, such as helm charts
+            with open(path, "rb") as compiled_file:
                 file_contents = compiled_file.read()
                 for secret_path in list(secrets_paths):
-                    if secret_path in file_contents:
+                    if secret_path.encode() in file_contents:
                         secrets_paths.discard(secret_path)
 
     checks_sum = len(secrets_paths)
