@@ -27,6 +27,21 @@ class FromDotKapitanTest(unittest.TestCase):
             == "./some/fallback"
         )
 
+    def test_empty_file(self):
+        with open(self.work_dir.name + "/.kapitan", "w", encoding="utf-8") as f:
+            f.write("# version: 0.36.0\n")
+        assert (
+            from_dot_kapitan("compile", "inventory-path", "./some/fallback")
+            == "./some/fallback"
+        )
+
+    def test_empty_sections(self):
+        self._setup_dot_kapitan({"global": None, "compile": None})
+        assert (
+            from_dot_kapitan("compile", "inventory-path", "./some/fallback")
+            == "./some/fallback"
+        )
+
     def test_no_option(self):
         self._setup_dot_kapitan(
             {

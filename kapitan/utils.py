@@ -415,10 +415,11 @@ def from_dot_kapitan(command, flag, default):
     Returns the 'flag' from the '<command>' or from the 'global' section in the  .kapitan file. If
     neither section proivdes a value for the flag, the value passed in `default` is returned.
     """
-    kapitan_config = dot_kapitan_config()
+    # an empty file, or a section without any flags, is loaded as None
+    kapitan_config = dot_kapitan_config() or {}
 
-    global_config = kapitan_config.get("global", {})
-    cmd_config = kapitan_config.get(command, {})
+    global_config = kapitan_config.get("global") or {}
+    cmd_config = kapitan_config.get(command) or {}
 
     return cmd_config.get(flag, global_config.get(flag, default))
 
