@@ -216,7 +216,7 @@ def ternary(value, true_val, false_val, none_val=None):
 def randomize_list(mylist, seed=None):
     try:
         mylist = list(mylist)
-        if seed:
+        if seed is not None:
             r = Random(seed)
             r.shuffle(mylist)
         else:
