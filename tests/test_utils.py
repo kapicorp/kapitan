@@ -491,6 +491,12 @@ class CompareVersionsTest(unittest.TestCase):
     def test_compare_versions_different_lengths(self):
         self.assertEqual(compare_versions("1.2", "1.2.0"), "equal")
 
+    def test_compare_versions_numbers_with_more_digits(self):
+        self.assertEqual(compare_versions("0.36.10", "0.36.9"), "greater")
+        self.assertEqual(compare_versions("0.9.1", "0.36.0"), "lower")
+        self.assertEqual(compare_versions("10.0.0", "9.0.0"), "greater")
+        self.assertEqual(compare_versions("1.2.3-rc.2", "1.2.3-rc.10"), "lower")
+
     def test_compare_versions_major_diff(self):
         self.assertEqual(compare_versions("2.0.0", "1.9.9"), "greater")
 

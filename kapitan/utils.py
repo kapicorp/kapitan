@@ -436,13 +436,13 @@ def compare_versions(v1_raw, v2_raw):
     v2_split = v2.split(".")
     min_range = min(len(v1_split), len(v2_split))
 
-    for i in range(min_range):
-        if v1_split[i] == v2_split[i]:
+    for v1_part, v2_part in zip(v1_split, v2_split, strict=False):
+        if v1_part.isdigit() and v2_part.isdigit():
+            # as text, "10" would sort before "9"
+            v1_part, v2_part = int(v1_part), int(v2_part)
+        if v1_part == v2_part:
             continue
-        if v1_split[i] > v2_split[i]:
-            return "greater"
-        if v1_split[i] < v2_split[i]:
-            return "lower"
+        return "greater" if v1_part > v2_part else "lower"
 
     if min_range > 2:
         v1_is_rc = "-rc" in v1_raw
